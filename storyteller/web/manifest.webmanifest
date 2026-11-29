@@ -1,0 +1,9 @@
+{
+  "name": "Story Pictures",
+  "short_name": "Stories",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1d1b3a",
+  "theme_color": "#1d1b3a",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
