@@ -28,3 +28,19 @@ def test_full_http_flow():
 
         assert "Story Pictures" in c.get("/").text
         assert c.get("/app.js").status_code == 200
+
+
+def test_access_code_gate(monkeypatch):
+    import dataclasses
+
+    import server.app as app_module
+
+    monkeypatch.setattr(app_module, "settings", dataclasses.replace(app_module.settings, access_code="moon42"))
+    app = create_app()
+    with TestClient(app, base_url="https://testserver") as c:
+        assert c.get("/api/health").status_code == 200
+        assert c.get("/").status_code == 200
+        assert c.post("/api/sessions").status_code == 401
+        assert c.post("/api/login", json={"code": "nope"}).status_code == 401
+        assert c.post("/api/login", json={"code": " moon42 "}).status_code == 200
+        assert c.post("/api/sessions").status_code == 200

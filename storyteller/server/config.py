@@ -14,6 +14,9 @@ def _flag(name: str) -> bool:
 @dataclass(frozen=True)
 class Settings:
     fake_mode: bool = field(default_factory=lambda: _flag("FAKE_MODE"))
+    # When set, the app asks for this code once per device before it works.
+    # Use it whenever the server is on a public URL so others can't spend your API credits.
+    access_code: str = field(default_factory=lambda: os.environ.get("ACCESS_CODE", "").strip())
     director_model: str = field(default_factory=lambda: os.environ.get("DIRECTOR_MODEL", "claude-opus-5-5"))
     transcribe_model: str = field(
         default_factory=lambda: os.environ.get("TRANSCRIBE_MODEL", "gpt-4o-mini-transcribe")

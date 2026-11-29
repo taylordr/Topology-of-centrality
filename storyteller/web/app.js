@@ -31,9 +31,22 @@ let viewing = null; // null = follow the newest picture
 
 // ---------------------------------------------------------------- session + events
 
+async function login() {
+  const code = prompt("Enter the access code for this app:");
+  if (code === null) throw new Error("No access code");
+  const res = await fetch("/api/login", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }),
+  });
+  if (!res.ok) { toast("That code didn't work."); throw new Error("Wrong access code"); }
+}
+
 async function ensureSession() {
   if (sessionId) return sessionId;
-  const res = await fetch("/api/sessions", { method: "POST" });
+  let res = await fetch("/api/sessions", { method: "POST" });
+  if (res.status === 401) {
+    await login();
+    res = await fetch("/api/sessions", { method: "POST" });
+  }
   if (!res.ok) throw new Error("Could not start a story session");
   sessionId = (await res.json()).id;
   connectEvents();
@@ -246,6 +259,7 @@ ui.mic.addEventListener("click", async () => {
   } catch (err) {
     recording = false;
     ui.mic.classList.remove("on");
+    if (String(err.message).includes("access code")) return; // login() already explained
     toast(err.name === "NotAllowedError" ? "Please allow the microphone to tell a story." : "Couldn't start the microphone.");
   }
 });

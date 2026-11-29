@@ -58,6 +58,19 @@ uvicorn server.app:app --host 0.0.0.0 --port 8000
 No keys yet? `FAKE_MODE=1 uvicorn server.app:app --port 8000` runs everything
 with a canned story and placeholder pictures.
 
+### Deploy from your phone (Render)
+
+1. Sign in at render.com with GitHub and give it access to this repo.
+2. **New + → Blueprint**, pick this repo and the branch that has `render.yaml`.
+3. Fill in `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and an `ACCESS_CODE` you
+   make up, then **Apply**. The first build takes a few minutes.
+4. Open the `https://….onrender.com` URL in Safari, enter the access code
+   once, and tap the microphone.
+
+On the free plan the server sleeps when unused, so the first visit after a
+break can take about a minute to load. Always set `ACCESS_CODE` on a public
+URL, or anyone who finds the link can spend your API credits.
+
 ### Using it on an iPhone
 
 Safari only allows the microphone on **https** pages. Easiest options:
@@ -85,6 +98,7 @@ Environment variables (see `.env.example`):
 | `IMAGE_MODEL` | `gpt-image-1-mini` | Any OpenAI image model |
 | `IMAGE_QUALITY` | `low` | `low` is fastest (a few seconds); `medium`/`high` are prettier but slower |
 | `MIN_SECONDS_BETWEEN_IMAGES` | `8` | Lower = more pictures, more cost |
+| `ACCESS_CODE` | (none) | If set, each device must enter it once (kept in a cookie for 180 days) |
 
 Rough latency from a spoken sentence to its picture: chunk length (4–9 s) +
 transcription (~1 s) + director (~1–3 s) + image (~3–10 s depending on model
