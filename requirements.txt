@@ -1,5 +1,7 @@
+dionysus
+gudhi
+matplotlib
 networkx
+numpy
 pandas
 scipy
-matplotlib
-gudhi

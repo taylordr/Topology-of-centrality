@@ -21,8 +21,11 @@ included, is born when its last edge enters and lives forever.
 from pathlib import Path
 
 import gudhi
+import figstyle  # noqa: F401  (2x fonts, no suptitles)
 import matplotlib.pyplot as plt
 import networkx as nx
+
+from karate_centrality import unweighted_karate_graph
 import numpy as np
 from matplotlib.ticker import FuncFormatter
 
@@ -99,28 +102,41 @@ def plot_tda(G, st, intervals, pairs, path, title, superlevel=True):
     pad = 0.05 * (hi - lo)
     inf_y = hi + pad  # where infinite bars are drawn
 
-    fig, axes = plt.subplots(1, 3, figsize=(17, 6.2),
+    fig, axes = plt.subplots(1, 3, figsize=(20, 7.5),
                              gridspec_kw={"width_ratios": [1.25, 1, 1.1]})
 
-    # (a) H0 barcode, labeled by creating vertex
+    # (a) H0 and H1 barcode; H0 bars labeled by creating vertex
     ax = axes[0]
     bars = [bar for bar in h0_bars_with_vertices(st, pairs) if bar[2] > bar[1]]
     for i, (v, b, d) in enumerate(bars):
         end = inf_y if np.isinf(d) else d
-        ax.plot([b, end], [i, i], color=H0_COLOR, linewidth=3, solid_capstyle="round")
+        ax.plot([b, end], [2 * i, 2 * i], color=H0_COLOR, linewidth=3, solid_capstyle="round")
         if np.isinf(d):
-            ax.annotate("", xy=(inf_y + pad * 0.6, i), xytext=(inf_y, i),
+            ax.annotate("", xy=(inf_y + pad * 0.6, 2 * i), xytext=(inf_y, 2 * i),
                         arrowprops=dict(arrowstyle="->", color=H0_COLOR, lw=1.5))
-    ax.set_yticks(range(len(bars)), [f"node {v}" for v, _, _ in bars], fontsize=9)
-    ax.invert_yaxis()
+    h1 = intervals.get(1, np.empty((0, 2)))
+    h1 = h1[np.argsort(h1[:, 0])] if len(h1) else h1
+    y0 = 2 * len(bars) + 0.4
+    ys = y0 + np.arange(len(h1)) * 0.3
+    for yy, (b, d) in zip(ys, h1):
+        end = inf_y if np.isinf(d) else d
+        ax.plot([b, end], [yy, yy], color=H1_COLOR, linewidth=1.1, solid_capstyle="butt")
+    if len(h1):
+        ax.annotate("", xy=(inf_y + pad * 0.6, ys.mean()), xytext=(inf_y, ys.mean()),
+                    arrowprops=dict(arrowstyle="->", color=H1_COLOR, lw=1.3))
+    ticks = [2 * i for i in range(len(bars))] + ([ys.mean()] if len(h1) else [])
+    labs = [f"H₀ node {v}" for v, _, _ in bars] + ([f"H₁ · {len(h1)} cycles"] if len(h1) else [])
+    ax.set_yticks(ticks, labs, fontsize=9)
+    for t in ax.get_yticklabels():
+        if t.get_text().startswith("H₁"):
+            t.set_color(H1_COLOR)
+    ax.set_ylim((ys[-1] if len(h1) else 2 * len(bars)) + 0.6, -1.2)
     ax.set_xlim(lo - pad, inf_y + 1.5 * pad)
     ax.set_xlabel(xlab)
     ax.xaxis.set_major_formatter(cent_fmt)
-    ax.set_title("H0 barcode: components, by birth node", loc="left", fontsize=12)
+    ax.set_title("(a) Barcode", loc="left", fontsize=12)
     # gudhi omits zero-length pairs: those vertices join an existing component on arrival.
     n_zero = G.number_of_nodes() - len(bars)
-    ax.text(0.98, 0.02, f"{n_zero} nodes join an existing component on arrival", transform=ax.transAxes,
-            ha="right", va="bottom", fontsize=9, color=INK_2)
 
     # (b) persistence diagram
     ax = axes[1]
@@ -141,8 +157,8 @@ def plot_tda(G, st, intervals, pairs, path, title, superlevel=True):
     ax.set_ylabel("Death (centrality)")
     ax.xaxis.set_major_formatter(cent_fmt)
     ax.yaxis.set_major_formatter(cent_fmt)
-    ax.legend(frameon=False, loc="lower right", labelcolor=INK_2)
-    ax.set_title("Persistence diagram", loc="left", fontsize=12)
+    ax.legend(frameon=False, loc="lower right", labelcolor=INK_2, handletextpad=0.2, borderaxespad=0.1)
+    ax.set_title("(b) Persistence diagram", loc="left", fontsize=12)
 
     # (c) Betti curves
     ax = axes[2]
@@ -156,7 +172,7 @@ def plot_tda(G, st, intervals, pairs, path, title, superlevel=True):
     ax.set_xlabel(xlab)
     ax.xaxis.set_major_formatter(cent_fmt)
     ax.set_ylabel("Betti number")
-    ax.set_title("Betti curves", loc="left", fontsize=12)
+    ax.set_title("(c) Betti curves", loc="left", fontsize=12)
 
     for ax in axes:
         ax.grid(color=GRID, lw=0.8)
@@ -192,7 +208,7 @@ def report(name, st, intervals, pairs, superlevel=True):
 
 
 if __name__ == "__main__":
-    G = nx.karate_club_graph()
+    G = unweighted_karate_graph()
     ec = nx.eigenvector_centrality(G, max_iter=1000)
     out = Path("figures")
     out.mkdir(exist_ok=True)
