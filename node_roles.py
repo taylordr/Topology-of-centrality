@@ -20,7 +20,7 @@ Running this file
   bottom-first (bottom row);
 * prints the roles on the running example and the role-by-rank tables over the
   seven small networks of the interactive explorer (docs/index.html), grouped
-  into hub-type, distance-type and bridge-type measures.
+  into hub-type and bridge-type measures (closeness counts as bridge-type).
 
 Ties are broken by node index (alphabetically on the running example).
 """
@@ -44,7 +44,7 @@ COLOR = {"initiator": "#257de0", "extender": "#9dc8f7", "closer": "#3d444d",
 LABEL = {"initiator": "initiator", "extender": "extender", "closer": "closer",
          "merger": "merger", "merger+closer": "merger + closer"}
 GROUP = {m: "hub" for m in ["degree", "kshell", "subgraph", "eigenvector", "katz", "pagerank"]}
-GROUP.update({"closeness": "distance", "betweenness": "bridge", "current_flow_betweenness": "bridge"})
+GROUP.update({"closeness": "bridge", "betweenness": "bridge", "current_flow_betweenness": "bridge"})
 
 
 def role_of(k, m):
@@ -149,9 +149,9 @@ def main(out=Path("figures")):
     df = compute_karate_centralities(G, katz_alpha=alpha)
     pos = nx.kamada_kawai_layout(G)
 
-    fig = plt.figure(figsize=(16, 9.2))
-    gs = fig.add_gridspec(2, 20, height_ratios=[1, 1.25], hspace=0.55, wspace=0.2)
-    letters = "abcdefghi"
+    fig = plt.figure(figsize=(16, 12.2))
+    gs = fig.add_gridspec(3, 20, height_ratios=[1, 1.25, 0.72], hspace=0.45, wspace=0.2)
+    letters = "abcdefghijklm"
     for i, sch in enumerate(SCHEMES):
         ax = fig.add_subplot(gs[0, 4 * i:4 * i + 4])
         draw_scheme(ax, *sch)
@@ -163,12 +163,18 @@ def main(out=Path("figures")):
         ax = fig.add_subplot(gs[1, 5 * j:5 * j + 5])
         draw_example(ax, G, pos, roles, f"{meas}, {'top-first' if top else 'bottom-first'}")
         ax.text(-0.04, 1.13, f"({letters[5 + j]})", transform=ax.transAxes, fontsize=8.5, fontweight="bold")
+        from role_panels import role_count_panel
+        axr = fig.add_subplot(gs[2, 5 * j + 1:5 * j + 5])
+        role_count_panel(axr, G, df[meas].to_dict(), top, f"({letters[9 + j]}) roles as it unfolds",
+                         ylabel=(j == 0))
         rows.append({"filtration": f"{meas} {'top' if top else 'bottom'}-first",
                      **{r: " ".join(NAMES[v] for v in G if roles[v][0] == r) for r in ROLES}})
     handles = [Line2D([], [], ls="", marker="o", ms=13, mfc=COLOR[r],
                       mec="#3d444d" if r == "merger+closer" else "white", mew=3 if r == "merger+closer" else 1,
                       label=LABEL[r]) for r in ROLES]
     handles.append(Line2D([], [], ls="", marker="o", ms=11, mfc="#d5dae0", mec="#6e7681", label="already present"))
+    handles[4] = Line2D([], [], ls="", marker="o", ms=13, mfc=COLOR["merger+closer"], mec="#3d444d", mew=3,
+                        label="merger + closer (hatched in j–m)")
     fig.legend(handles=handles, loc="lower center", ncol=6, frameon=False, fontsize=8,
                bbox_to_anchor=(0.5, -0.02))
     fig.savefig(out / "node_roles.png", dpi=200)
@@ -198,7 +204,7 @@ def role_tables(nets_json="docs/index.html"):
                               tier=tier[v], role=roles[v][0]) for v in G]
     df = pd.DataFrame(rows)
     for top in (True, False):
-        for g in ("hub", "distance", "bridge"):
+        for g in ("hub", "bridge"):
             s = df[(df.top_first == top) & (df.group == g)]
             t = (s.groupby(["net", "meas", "tier"]).role.value_counts(normalize=True).unstack(fill_value=0)
                  .groupby("tier").mean().reindex(index=["top", "middle", "bottom"], columns=ROLES).fillna(0))
