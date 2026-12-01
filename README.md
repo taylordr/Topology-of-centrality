@@ -17,7 +17,9 @@ watch a centrality filtration build a small network node by node, with the barco
 and persistence diagram updating alongside. Pick the network (running example, barbell,
 ring of cliques, Krackhardt kite, Florentine families, karate club, Les Misérables), any
 of the nine centralities, raw / max-normalized / rank values, and superlevel or sublevel
-direction. The page is a single file, `docs/index.html`, served by GitHub Pages.
+direction. Nodes are coloured by their topological role (initiator, extender, closer, merger,
+merger + closer; see `node_roles.py`), hovering a node shows its k, m and Betti-number update,
+and a third panel counts the roles as the filtration unfolds. The page is a single file, `docs/index.html`, served by GitHub Pages.
 
 ## Install
 
