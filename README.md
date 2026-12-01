@@ -41,13 +41,14 @@ in the paper.
 | `tutorial_tda.py` | TDA tutorial on the running example with integer degree values: values, simplex tree, snapshots with H0/H1 generators, barcode and persistence diagram | Fig 4 |
 | `direction_tda.py` | Top-first (superlevel) vs bottom-first (sublevel) filtrations | Figs S26, S28 |
 | `toy_features.py` | What H0 and H1 mean for hub-type (degree) and bridge-type (betweenness) measures on three toy graphs; writes the top-first figure and the bottom-first figure (`toy_features_bottom.png`) | Figs 6, S27 |
-| `case_studies.py` | Section 4 case studies: degree on the karate club, eigenvector vs betweenness on the Florentine families, PageRank across teleportation τ on Les Misérables | Figs 7, 8, 9 |
-| `betweenness_sampling_tda.py` | Sampled betweenness (pair sampling) on a random geometric graph: ensemble diagrams vs exact, and speed-up | Fig 10 |
-| `active_filtration_tda.py` | Active filtrations: the k-core as the active degree filtration; peeling and f* (generalized core) filtrations of all nine measures on four networks | Figs 11, S29–S37 |
-| `case_active_karate.py` | Static vs f* vs peeling filtrations of degree and Katz on the karate club | Fig 12 |
-| `zigzag_tda.py` | Zigzag filtration between two measures' top-k sets (Dionysus): degree vs betweenness on the running example, eigenvector vs betweenness on Florence | Figs 13, 14 |
-| `toy_bifiltration_fig.py` | PageRank bifiltration X(t, τ) of the running example on the tight scale | Fig 15 |
-| `case_lesmis_bifiltration.py` | PageRank bifiltrations of Les Misérables across τ: Hilbert function, joint thresholds, consensus | Fig 16 |
+| `node_roles.py` | Topological node roles (initiator, extender, closer, merger, merger + closer) from how each node changes β0 and β1 when it enters; schematic and running example, and role-by-rank tables over seven networks | Fig 7 |
+| `case_studies.py` | Section 4 case studies: degree on the karate club, eigenvector vs betweenness on the Florentine families, PageRank across teleportation τ on Les Misérables | Figs 8, 9, 10 |
+| `betweenness_sampling_tda.py` | Sampled betweenness (pair sampling) on a random geometric graph: ensemble diagrams vs exact, and speed-up | Fig 11 |
+| `active_filtration_tda.py` | Active filtrations: the k-core as the active degree filtration; peeling and f* (generalized core) filtrations of all nine measures on four networks | Figs 12, S29–S37 |
+| `case_active_karate.py` | Static vs f* vs peeling filtrations of degree and Katz on the karate club | Fig 13 |
+| `zigzag_tda.py` | Zigzag filtration between two measures' top-k sets (Dionysus): degree vs betweenness on the running example, eigenvector vs betweenness on Florence | Figs 14, 15 |
+| `toy_bifiltration_fig.py` | PageRank bifiltration X(t, τ) of the running example on the tight scale | Fig 16 |
+| `case_lesmis_bifiltration.py` | PageRank bifiltrations of Les Misérables across τ: Hilbert function, joint thresholds, consensus | Fig 17 |
 | `karate_centrality.py` | Nine node centralities for any graph; defaults to the unweighted karate club | — |
 | `plot_centrality.py` | Karate club drawn once per measure; measures × nodes heatmap | Figs S1, S2 |
 | `tda_centrality.py` | Eigenvector-centrality filtration of the karate club | Fig S3 |
@@ -57,7 +58,7 @@ in the paper.
 | `network_compare_tda.py` | Nine measures on Krackhardt's kite, the Florentine families and Les Misérables, or on any downloaded network | Figs S17–S25 |
 | `multiparam_tda.py` | Bifiltrations of the Katz and PageRank families on four networks: parameter axis (resolvent scores, tight scale), joint thresholds, consensus, four findings | Figs S38–S44 |
 
-Figures 1–16 are in the main paper; Figures S1–S44 are in the Supplementary Material (proposed experiments in Section S1, supplementary results in Section S2).
+Figures 1–17 are in the main paper; Figures S1–S44 are in the Supplementary Material (proposed experiments in Section S1, supplementary results in Section S2).
 
 Run everything:
 
@@ -91,7 +92,7 @@ python multiparam_tda.py
 paper's captions carry them), and saves with a tight bounding box. Change
 `FONT_SCALE` there to rescale all text at once.
 
-`replot_sampling.py` redraws Figure 10 from `figures/betweenness_sampling.pkl`
+`replot_sampling.py` redraws Figure 11 from `figures/betweenness_sampling.pkl`
 without rerunning the exact betweenness computation.
 
 ## Running on other networks
