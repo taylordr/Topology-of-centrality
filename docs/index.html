@@ -33,7 +33,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 footer{grid-area:foot}
 .netcard{grid-area:net;position:sticky;top:12px;height:calc(100vh - 24px);min-height:520px;margin-top:12px}
 #netfig{touch-action:none}
-#barfig{min-height:300px}#dgmfig{min-height:260px}
+#barfig,#dgmfig{flex:none;width:100%;aspect-ratio:1/1;min-height:0}
+.plots .card h2{min-height:2.7em}
 .play{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 0 0}
 .play button{font:inherit;min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;padding:0 12px}
 #slider{flex:1 1 260px;accent-color:var(--h0);height:30px}
@@ -44,7 +45,7 @@ footer{grid-area:foot}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 8px;border-radius:6px;display:none;z-index:5;max-width:240px}
 footer{color:var(--mute);font-size:13px;padding:0;max-width:110ch}
 @media(max-width:1000px){.layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "net" "plots" "foot";grid-template-rows:auto}.netcard{position:static;height:auto;min-height:0;margin-top:0}#netfig{min-height:420px}}
-@media(max-width:640px){.plots{grid-template-columns:minmax(0,1fr)}#dgmfig{min-height:320px}}
+@media(max-width:640px){.plots{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style></head><body>
 <div class="layout">
@@ -140,6 +141,7 @@ function run(upto) {
 
 /* ---------- formatting ---------- */
 const g3 = d3.format(".3~g");
+const tk = v => Math.abs(v) >= 1000 ? d3.format(".2~s")(v) : g3(v);
 const fmtV = v => F.isRank ? (F.sup ? "top " : "bottom ") + Math.round(v * 100) + "%" : g3(v);
 const axisLabel = () => F.isRank ? `fraction of nodes included (${F.sup ? "most" : "least"} central first) →`
   : (F.sup ? "threshold, decreasing →" : "threshold, increasing →") + (S.norm === "value" ? "  (c / max c)" : "");
@@ -261,22 +263,21 @@ function sizeOf(id) { const r = $(id).getBoundingClientRect(); return [r.width, 
 function renderBarcode() {
   const bars = F.sorted.filter(b => b.d === null || b.d > b.b);
   const nb = bars.length;
-  $("barfig").style.minHeight = Math.max(240, Math.min(640, nb * 7 + 60)) + "px";
   const [w, h] = sizeOf("barfig"), m = {l: 34, r: 22, t: 8, b: 40};
   const x = d3.scaleLinear().domain(xDomain()).range([m.l, w - m.r]);
   const end = w - m.r + 10;
-  const y = d3.scaleBand().domain(d3.range(nb)).range([m.t, h - m.b]).paddingInner(0.3);
+  const y = d3.scaleBand().domain(d3.range(nb)).range([m.t, h - m.b]).paddingInner(nb > 60 ? 0.15 : 0.3);
   const t = F.levels[S.step].val;
   barsvg.selectAll("*").remove();
   const g = barsvg.append("g");
-  const ax = g.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(w / 55))).tickFormat(v => F.isRank ? Math.round(v * 100) + "%" : g3(v)));
+  const ax = g.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(w / 55))).tickFormat(v => F.isRank ? Math.round(v * 100) + "%" : tk(v)));
   ax.selectAll("text").style("fill", "var(--mute)"); ax.selectAll("line,path").style("stroke", "var(--line)");
   g.append("text").attr("x", (m.l + w - m.r) / 2).attr("y", h - 6).attr("text-anchor", "middle").attr("font-size", 12).style("fill", "var(--mute)").text(axisLabel());
   // dimension labels
   const n0 = bars.filter(b => b.dim === 0).length;
   if (n0) g.append("text").attr("x", 4).attr("y", y(0) + (y(n0 - 1) - y(0) + y.bandwidth()) / 2 + 4).attr("font-size", 12).style("fill", "var(--h0)").style("font-weight", 600).text("H₀");
   if (nb > n0) g.append("text").attr("x", 4).attr("y", y(n0) + (y(nb - 1) - y(n0) + y.bandwidth()) / 2 + 4).attr("font-size", 12).style("fill", "var(--h1)").style("font-weight", 600).text("H₁");
-  const bw = Math.max(1.5, Math.min(6, y.bandwidth()));
+  const bw = Math.max(0.8, Math.min(6, y.bandwidth()));
   const rows = g.selectAll("g.bar").data(bars).join("g").attr("class", "bar");
   rows.append("rect").attr("x", m.l).attr("width", w - m.l - m.r + 12).attr("y", (d, i) => y(i) - 1).attr("height", y.step()).style("fill", "transparent")
     .on("pointerenter", (e, d) => { hoverBar(d, true); showTip(e, barTip(d)); }).on("pointermove", (e, d) => showTip(e, barTip(d)))
@@ -288,7 +289,7 @@ function renderBarcode() {
     .style("stroke", d => d.dim === 0 ? "var(--h0)" : "var(--h1)")
     .style("opacity", d => d.b > S.step ? 0.15 : (d.d !== null && d.d <= S.step ? 0.45 : 1));
   rows.filter(d => d.d === null).append("path").style("pointer-events", "none")
-    .attr("d", (d, i) => { const cy = y(bars.indexOf(d)) + y.bandwidth() / 2, a = Math.max(3, bw); return `M${end - 7},${cy - a} L${end},${cy} L${end - 7},${cy + a} Z`; })
+    .attr("d", (d, i) => { const cy = y(bars.indexOf(d)) + y.bandwidth() / 2, a = Math.min(Math.max(1.2, bw), 3.5), al = Math.max(3, a * 2); return `M${end - al},${cy - a} L${end},${cy} L${end - al},${cy + a} Z`; })
     .style("fill", d => d.dim === 0 ? "var(--h0)" : "var(--h1)").style("opacity", d => d.b > S.step ? 0.15 : 1);
   if (S.color === "comp") rows.filter(d => d.dim === 0).append("circle").style("pointer-events", "none")
     .attr("cx", d => x(F.levels[d.b].val)).attr("cy", (d, i) => y(bars.indexOf(d)) + y.bandwidth() / 2).attr("r", Math.max(2.5, bw * 0.75))
@@ -331,7 +332,7 @@ function renderDiagram() {
   const t = F.levels[S.step].val;
   dgmsvg.selectAll("*").remove();
   const g = dgmsvg.append("g");
-  const fmtT = v => F.isRank ? Math.round(v * 100) + "%" : g3(v);
+  const fmtT = v => F.isRank ? Math.round(v * 100) + "%" : tk(v);
   const nt = Math.max(3, Math.floor(side / 55));
   const ax = g.append("g").attr("transform", `translate(0,${side - m.b})`).call(d3.axisBottom(x).ticks(nt).tickFormat(fmtT));
   const ay = g.append("g").attr("transform", `translate(${ox + m.l},0)`).call(d3.axisLeft(y).ticks(nt).tickFormat(fmtT));
