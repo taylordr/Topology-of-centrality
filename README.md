@@ -45,6 +45,7 @@ in the paper.
 | `toy_features.py` | What H0 and H1 mean for hub-type (degree) and bridge-type (betweenness) measures on three toy graphs; writes the top-first figure and the bottom-first figure (`toy_features_bottom.png`) | Figs 6, S27 |
 | `node_roles.py` | Topological node roles (initiator, extender, closer, merger, merger + closer) from how each node changes β0 and β1 when it enters; schematic and running example, and role-by-rank tables over seven networks | Fig 7 |
 | `role_panels.py` | Role-count panels (roles as each filtration unfolds), appended to the case-study figures; run after `case_studies.py` | Figs 8–10 (bottom rows) |
+| `corpus_roles.py`, `corpus_nulls.py`, `corpus_figure.py` | Role profiles of 18 networks from four domains (social, information, biological, technological), compared with degree-preserving rewirings; data: edge lists in `data/edges` of https://github.com/HazyResearch/hyperbolics (pass that folder as the argument) | Fig 11 |
 | `case_studies.py` | Section 4 case studies: degree on the karate club, eigenvector vs betweenness on the Florentine families, PageRank across teleportation τ on Les Misérables | Figs 8, 9, 10 |
 | `betweenness_sampling_tda.py` | Sampled betweenness (pair sampling) on a random geometric graph: ensemble diagrams vs exact, and speed-up | Fig 11 |
 | `active_filtration_tda.py` | Active filtrations: the k-core as the active degree filtration; peeling and f* (generalized core) filtrations of all nine measures on four networks | Figs 12, S29–S37 |
