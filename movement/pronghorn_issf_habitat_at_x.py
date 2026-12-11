@@ -173,14 +173,14 @@ def make_figure(res, chosen, steps, names):
         a.errorbar(x + off, s.score / 1000, yerr=[(s.score - s.score_lo) / 1000, (s.score_hi - s.score) / 1000],
                    fmt="o", ms=5, capsize=2, color=COL[v], label=NICE[v] + (" (monthly)" if v != "kernel" else ""))
     a.set_xticks(x); a.set_xticklabels([m[0] for m in MONTHS])
-    a.set_ylabel("test energy score (km), 95% CI")
+    a.set_ylabel("test energy score (km)")
     a.set_title("(a) test 2-D energy score by month, monthly models")
     a.legend(fontsize=8, loc="upper center")
 
     sub = gs[0, 1].subgridspec(1, 3, wspace=1.0)
     t = res[res.scope.isin(["year_round", "monthly"])]
     combos = [("year_round", "kernel"), ("year_round", "y"), ("monthly", "y"), ("year_round", "x"), ("monthly", "x")]
-    labs = ["K", "y\nyr", "y\nmo", "x\nyr", "x\nmo"]
+    labs = ["kernel", "y, year-round", "y, monthly", "x, year-round", "x, monthly"]
     for k, (metric, ylab, scale) in enumerate([("es_2d", "endpoint\n(km)", 1000),
                                                ("crps_step", "step length\n(km)", 1000),
                                                ("es_dir", "direction\n(rad)", 1)]):
@@ -189,13 +189,11 @@ def make_figure(res, chosen, steps, names):
             r = t[(t.scope == scope) & (t.habitat == v) & (t.metric == metric)].iloc[0]
             a.errorbar(j, r.score / scale, yerr=[[(r.score - r.score_lo) / scale], [(r.score_hi - r.score) / scale]],
                        fmt="o", ms=7, capsize=3, color=COL[v], mfc=COL[v] if scope == "monthly" or v == "kernel" else "white")
-        a.set_xticks(range(5)); a.set_xticklabels(labs, fontsize=7)
+        a.set_xticks(range(5)); a.set_xticklabels(labs, fontsize=7, rotation=90)
         a.set_xlim(-0.6, 4.6)
         a.yaxis.set_major_locator(plt.MaxNLocator(4))
         a.set_title(ylab, fontsize=8)
-    fig.text(0.8, 0.955, "(b) test scores, all months", ha="center", fontsize=12)
-    fig.text(0.8, 0.505, "K kernel; y / x habitat at y / x; yr year-round, mo monthly (filled)",
-             ha="center", fontsize=8)
+    fig.text(0.8, 0.975, "(b) test scores, all months (habitat at y or x)", ha="center", va="center", fontsize=12)
 
     a = fig.add_subplot(gs[1, 0])
     t = res[(res.metric == "es_2d") & (res.habitat != "x_vs_y") & res.scope.isin(MONTHS)]
@@ -205,8 +203,8 @@ def make_figure(res, chosen, steps, names):
                    s.ci_hi - s.pct_better_than_kernel], fmt="o", ms=5, capsize=2, color=COL[v], label=NICE[v])
     a.axhline(0, color="#9c9c9c", lw=1)
     a.set_xticks(x); a.set_xticklabels([m[0] for m in MONTHS])
-    a.set_ylabel("endpoint energy score, % better than kernel")
-    a.set_title("(c) improvement over the movement kernel by month (paired, 95% CI)")
+    a.set_ylabel("endpoint score, % better than kernel")
+    a.set_title("(c) % better than kernel by month (paired 95% CI)")
     a.legend(fontsize=8)
 
     a = fig.add_subplot(gs[1, 1])
@@ -218,10 +216,10 @@ def make_figure(res, chosen, steps, names):
     a.set_yticks(yi); a.set_yticklabels([LABEL.get(v, v) for v in steps.covariate])
     a.set_xlabel("mean selection-free daily step (km)")
     yr = chosen[(chosen.model == "year_round") & (chosen.habitat == "x")].iloc[0]
-    a.set_title(f"(d) habitat-dependent step length, year-round habitat-at-x model ({yr.terms})")
-    a.legend(fontsize=8, loc="lower right")
+    a.set_title(f"(d) step length vs start habitat\n(year-round habitat-at-x model, {yr.terms})")
+    a.set_xlim(1.15, None); a.legend(fontsize=8, loc="lower left")
 
-    fig.tight_layout(rect=(0, 0, 1, 0.97))
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.savefig(FIG, dpi=150)
 
 
