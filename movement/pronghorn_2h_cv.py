@@ -331,8 +331,8 @@ def scores_figure(res):
 
 
 def model_figure(p, test, fits, grids, kp, pack):
-    fig = plt.figure(figsize=(22, 16))
-    gs = fig.add_gridspec(2, 2, hspace=0.45)
+    fig = plt.figure(figsize=(24, 18))
+    gs = fig.add_gridspec(2, 2, hspace=0.75, wspace=0.35)
 
     # (a) validation tuning, year-round
     a = fig.add_subplot(gs[0, 0])
@@ -412,8 +412,7 @@ def model_figure(p, test, fits, grids, kp, pack):
     a.set_xlabel("mean 2-hour step (m), other covariates at their mean")
     a.set_title(f"(d) step length vs habitat at x, year-round gamma model ({terms})")
     a.legend(fontsize=8, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.15))
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG, "pronghorn_2h_model.png"), dpi=140)
+    fig.savefig(os.path.join(FIG, "pronghorn_2h_model.png"), dpi=140, bbox_inches="tight")
     plt.close(fig)
 
 
