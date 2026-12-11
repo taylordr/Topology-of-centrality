@@ -88,11 +88,11 @@ def main():
     draw(forecasts(), FIG, f"habitat at {HABITAT}")
 
 
-def draw(f, fig_path, label):
+def draw(f, fig_path, label, xmax=None):
     """f: per month '<m>_true_km', '<m>_true_head', '<m>_cand_km', '<m>_cand_head' [n, K] and
     '<m>_P' [n, K] (forecast weights over the K candidates or samples, rows sum to 1)."""
     top = max(max(f[f"{m}_true_km"].max(), f[f"{m}_cand_km"].max()) for m in MONTHS)
-    l_edges = np.linspace(0, np.ceil(top), NBINS + 1)
+    l_edges = np.linspace(0, np.ceil(top) if xmax is None else xmax, NBINS + 1)
     h_edges = np.linspace(0, 2 * np.pi, NBINS + 1)
     w = 2 * np.pi / NBINS
 
@@ -122,7 +122,11 @@ def draw(f, fig_path, label):
             a.bar(l_edges[:-1], H[m][f"{kind}_km"], width=np.diff(l_edges), align="edge",
                   color=COL["true"] if kind == "true" else COL["pred_step"], edgecolor="white", lw=0.3)
             a.axvline(stats_k[kind][0], color="#e31c1c", lw=1, ls="--")
-            a.text(0.97, 0.95, f"median {stats_k[kind][0]:.2f} km\nmean {stats_k[kind][1]:.2f} km",
+            x_k = tk if kind == "true" else ck
+            w_k = np.full(len(tk), 1.0 / len(tk)) if kind == "true" else P / n
+            over = (w_k * (x_k > l_edges[-1])).sum()
+            note = f"\n{100 * over:.1f}% beyond {l_edges[-1]:g} km" if over > 0 else ""
+            a.text(0.97, 0.95, f"median {stats_k[kind][0]:.2f} km\nmean {stats_k[kind][1]:.2f} km{note}",
                    transform=a.transAxes, ha="right", va="top", fontsize=8)
             a.set_ylim(0, lmax); a.set_xlim(0, l_edges[-1])
             a.set_xlabel("step length (km)", fontsize=8)

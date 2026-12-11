@@ -333,7 +333,7 @@ def main():
             l, h = hist[(m, mname)]
             f.update({f"{m}_true_km": tk, f"{m}_true_head": th, f"{m}_cand_km": l,
                       f"{m}_cand_head": h, f"{m}_P": np.full(l.shape, 1.0 / l.shape[1])})
-        draw(f, os.path.join(FIGDIR, f"pronghorn_monthly_histograms_pred_x_{fname}_2000.png"), label)
+        draw(f, os.path.join(FIGDIR, f"pronghorn_monthly_histograms_pred_x_{fname}_2000.png"), label, xmax=12)
 
 
 def make_figure(res):
@@ -367,8 +367,8 @@ def make_figure(res):
                    label=NICE[mname])
     a.axhline(0, color="#9c9c9c", lw=1)
     a.set_xticks(x); a.set_xticklabels(MONTHS)
-    a.set_ylabel("endpoint score, % better than kernel (100 cand.)")
-    a.set_title("(d) monthly models by month, paired 95% CI")
+    a.set_ylabel("% better than kernel (100)")
+    a.set_title("(d) endpoint energy score by month, % better than kernel with 100 candidates (paired 95% CI)")
     a.legend(fontsize=8, ncol=6, loc="upper center", bbox_to_anchor=(0.5, -0.1))
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     path = os.path.join(FIGDIR, "pronghorn_habitat_at_x_sampling.png")
