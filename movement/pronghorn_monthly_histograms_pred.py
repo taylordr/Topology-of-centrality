@@ -8,11 +8,14 @@ its forecast probabilities over its 100 MoveBench candidates, so
 
     predicted share in bin b = mean over test pairs of sum_{candidates in b} P(candidate).
 
-Forecasts are cached in movement/results/pronghorn_monthly_pred_hist.npz.
+With --habitat x the models use habitat at the start x instead of the endpoint y
+(pronghorn_issf_habitat_at_x.py); test pairs are then those with known h(x).
+
+Forecasts are cached in movement/results/pronghorn_monthly_pred_hist[_x].npz.
 
 Usage:
     export MOVEBENCH_DATA_ROOT=/path/to/data
-    python movement/pronghorn_monthly_histograms_pred.py
+    python movement/pronghorn_monthly_histograms_pred.py [--habitat y|x]
 """
 import os
 import sys
@@ -28,9 +31,11 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 NBINS = 50
-CACHE = os.path.join(HERE, "results", "pronghorn_monthly_pred_hist.npz")
+HABITAT = sys.argv[sys.argv.index("--habitat") + 1] if "--habitat" in sys.argv else "y"
+SUFFIX = "" if HABITAT == "y" else "_x"
+CACHE = os.path.join(HERE, "results", f"pronghorn_monthly_pred_hist{SUFFIX}.npz")
 FOLDS = os.path.join(HERE, "results", "pronghorn_monthly_cv_folds.csv")
-FIG = os.path.join(os.path.dirname(HERE), "figures", "pronghorn_monthly_histograms_pred.png")
+FIG = os.path.join(os.path.dirname(HERE), "figures", f"pronghorn_monthly_histograms_pred{SUFFIX}.png")
 COL = {"true": "#191919", "pred_step": "#257de0", "pred_head": "#f47230"}
 
 
@@ -50,13 +55,19 @@ def forecasts():
     saved = pd.read_csv(FOLDS)
     assert (saved.point_id_start.values == sel["point_id_start"].numpy()).all()
     assert (saved.fold.values == fold).all(), "folds differ from pronghorn_issf_monthly_cv.py"
+    import torch
+    data, has = sel, np.ones(n, bool)
+    if HABITAT == "x":
+        has = torch.isfinite(sel["env_start"]).all(1).numpy()
+        data = dict(sel)
+        data["env"] = torch.nan_to_num(sel["env_start"])[:, :, None].expand_as(sel["env"]).contiguous()
     out = {}
     for i, m in enumerate(MONTHS):
-        mask = sel["month"] == i + 1
+        mask = (sel["month"] == i + 1) & has
         tr, va, te = (np.where(mask & (fold == f))[0] for f in ["train", "validation", "test"])
-        _, best, ref = cv.tune(sel, tr, va)
-        theta, _ = cv.fit(best.terms, cv.features(sel, tr, ref)[0], best.ridge)
-        P = cv.predict(theta, best.terms, cv.features(sel, te, ref)[0])
+        _, best, ref = cv.tune(data, tr, va)
+        theta, _ = cv.fit(best.terms, cv.features(data, tr, ref)[0], best.ridge)
+        P = cv.predict(theta, best.terms, cv.features(data, te, ref)[0])
         sl = sel["step_length_m"][te].double().numpy() / 1000
         hd = np.mod(sel["heading"][te].double().numpy(), 2 * np.pi)
         out[f"{m}_true_km"], out[f"{m}_true_head"] = sl[:, -1], hd[:, -1]
@@ -113,10 +124,10 @@ def main():
             a.tick_params(labelsize=7)
             if k == 0:
                 a.set_ylabel("share of steps", fontsize=8)
-                a.set_title(f"{m}   (n = {n} test pairs)", loc="left", fontsize=13, fontweight="bold", pad=22)
+                a.set_title(f"{m}   (n = {n} test pairs)", loc="left", fontsize=13, fontweight="bold", pad=40)
             else:
                 a.set_yticklabels([])
-            a.text(0.5, 1.02, "true" if kind == "true" else "predicted", transform=a.transAxes,
+            a.text(0.5, 1.02, "true" if kind == "true" else f"predicted (habitat at {HABITAT})", transform=a.transAxes,
                    ha="center", va="bottom", fontsize=10)
         for k, kind in enumerate(["true", "pred"]):
             p = fig.add_subplot(sub[0, 2 + k], projection="polar")
