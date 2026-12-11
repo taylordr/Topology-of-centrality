@@ -1,6 +1,7 @@
-"""Monthly histograms of observed 1-day pronghorn steps (the 20,767 non-overlapping
-pairs of pronghorn_issf_monthly_cv.py): step length and heading,
-50 bins each; angles as radial (rose) histograms.
+"""Monthly histograms of observed 2-hour pronghorn steps (the non-overlapping 2-hour
+pairs of pronghorn_2h_data.py, all folds): step length and heading, 50 bins each;
+heading as a radial (rose) histogram. Step-length axis 0-3 km; the share of
+steps beyond it is printed.
 
 Heading: compass bearing of the step, north at top, clockwise.
 Bar height = share of the month's steps in the bin; axes shared across months.
@@ -18,23 +19,22 @@ sys.path.insert(0, os.path.dirname(HERE))
 import figstyle  # noqa: E402,F401
 import matplotlib.pyplot as plt  # noqa: E402
 
-DATA = os.path.join(os.environ.get("MOVEBENCH_DATA_ROOT", "/home/user/movebench_data"),
-                    "releases/1.0.0/studies/aikens2024_pronghorn/steps-1d.csv")
-PAIRS = os.path.join(HERE, "results", "pronghorn_monthly_cv_folds.csv")
-FIG = os.path.join(os.path.dirname(HERE), "figures", "pronghorn_monthly_histograms.png")
+sys.path.insert(0, HERE)
+from pronghorn_2h_data import load  # noqa: E402
+
+FIG = os.path.join(os.path.dirname(HERE), "figures", "pronghorn_2h_histograms.png")
+XMAX_KM = 3.0
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 NBINS = 50
 C_STEP, C_TURN, C_HEAD = "#257de0", "#008a17", "#f47230"
 
 
 def main():
-    steps = pd.read_csv(DATA, usecols=["point_id_start", "step_length_m", "turn_angle_rad", "start_bearing"])
-    d = pd.read_csv(PAIRS).merge(steps, on="point_id_start")
-    d["km"] = d.step_length_m / 1000
-    d["turn"] = np.angle(np.exp(1j * d.turn_angle_rad))
-    d["head"] = np.mod(d.start_bearing + d.turn_angle_rad, 2 * np.pi)
+    d = load()
+    d["km"] = d.step_m / 1000
+    d["head"] = d.heading
 
-    l_edges = np.linspace(0, np.ceil(d.km.max()), NBINS + 1)
+    l_edges = np.linspace(0, XMAX_KM, NBINS + 1)
     a_edges = np.linspace(-np.pi, np.pi, NBINS + 1)
     h_edges = np.linspace(0, 2 * np.pi, NBINS + 1)
     w = 2 * np.pi / NBINS
@@ -56,7 +56,8 @@ def main():
               color=C_STEP, edgecolor="white", lw=0.3)
         med = g.km.median()
         a.axvline(med, color="#191919", lw=1, ls="--")
-        a.text(0.97, 0.95, f"n = {len(g)}\nmedian {med:.2f} km\nmean {g.km.mean():.2f} km",
+        a.text(0.97, 0.95, f"n = {len(g)}\nmedian {med * 1000:.0f} m\nmean {g.km.mean() * 1000:.0f} m\n"
+               f"{100 * (g.km > XMAX_KM).mean():.1f}% beyond {XMAX_KM:g} km",
                transform=a.transAxes, ha="right", va="top", fontsize=7)
         a.set_ylim(0, lmax); a.set_xlim(0, l_edges[-1])
         a.set_xlabel("step length (km)", fontsize=8)
@@ -81,7 +82,7 @@ def main():
                 note = f"P(|turn|<90°) {np.mean(np.abs(x) < np.pi / 2):.2f}"
             p.tick_params(labelsize=7, pad=-2)
             p.set_title(f"{lab}\n{note}", fontsize=8, pad=10)
-    fig.suptitle("Pronghorn 1-day steps by month (non-overlapping pairs, 50 bins each; "
+    fig.suptitle("Pronghorn 2-hour steps by month (non-overlapping pairs, 50 bins each; "
                  f"rose radius max = {rmax:.3f} share of steps)", fontsize=15, y=0.93)
     fig.savefig(FIG, dpi=130, bbox_inches="tight")
     print("wrote", FIG)
