@@ -323,7 +323,14 @@ def main():
                       f"[{r.ci_lo:+.2f}, {r.ci_hi:+.2f}]")
     print("\nSelected"); print(pd.DataFrame(chosen).to_string(index=False))
 
+    cache = os.environ.get("HIST_CACHE")   # optional: keep samples for redrawing (large; not in git)
+    if cache:
+        np.savez(cache, **{f"{g}|{m}|{i}": v.astype(np.float32) for (g, m), t in hist.items() for i, v in enumerate(t)})
     make_figure(res)
+    hist_figures(hist)
+
+
+def hist_figures(hist):
     for mname, label, fname in [("x_lognormal_ml_2000", "x, log-normal, 2000 samples", "lognormal"),
                                 ("x_gamma_ml_2000", "x, gamma, 2000 samples", "gamma"),
                                 ("x_issf_2000", "x iSSF, 2000 samples", "issf")]:
