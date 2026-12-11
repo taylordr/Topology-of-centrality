@@ -347,7 +347,7 @@ def make_figure(res, coef, mv, chosen, grids, names):
     a.set_xticks(x); a.set_xticklabels([m[0] for m in MONTHS])
     a.set_ylabel("selection (log-RSS per SD), 95% CI")
     a.set_title("(b) habitat selection by month")
-    a.legend(fontsize=7, ncol=3, loc="lower left")
+    a.legend(fontsize=7, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.1))
 
     # (c) monthly step length
     a = ax[0, 2]
@@ -363,11 +363,11 @@ def make_figure(res, coef, mv, chosen, grids, names):
     # (d) monthly preferred heading
     a = ax[1, 0]
     st = r.head_strength.values; ang = np.radians(r.head_dir_deg.values)
-    sc = 0.42 / max(st.max(), 1e-9)
-    a.quiver(x, np.zeros(12), st * np.sin(ang) * sc, st * np.cos(ang) * sc, angles="xy",
-             scale_units="xy", scale=1, color=COL["monthly"], width=0.007)
-    a.set_xlim(-0.7, 11.7); a.set_ylim(-0.5, 0.5); a.set_yticks([])
-    a.set_aspect("equal")
+    # angles="uv": arrow direction is the compass heading whatever the axis scaling
+    a.quiver(x, np.zeros(12), st * np.sin(ang), st * np.cos(ang), angles="uv",
+             scale_units="inches", scale=max(st.max(), 1e-9) / 0.55, pivot="middle",
+             color=COL["monthly"], width=0.008)
+    a.set_xlim(-0.7, 11.7); a.set_ylim(-1, 1); a.set_yticks([])
     a.set_xticks(x); a.set_xticklabels([m[0] for m in MONTHS])
     a.set_title("(d) preferred heading by month")
     a.text(0.01, 0.98, f"up = north; length = strength (max {st.max():.2f});\n"
