@@ -79,6 +79,16 @@ def load_pairs(study):
     steps = steps.set_index("point_id_start").loc[d["point_id_start"].numpy()]
     n_points = len(pd.read_csv(study.trajectories_path, usecols=["point_id"]))
 
+    # habitat at the start x: the observed endpoint of the 1-day step that ends at x
+    # (NaN where no MoveBench step ends at x); used by pronghorn_issf_habitat_at_x.py
+    row_of_end = pd.Series(np.arange(len(steps)), index=steps["point_id_end"].values)
+    row_of_end = row_of_end[~row_of_end.index.duplicated()]
+    prev = row_of_end.reindex(steps.index.values).values
+    has = ~np.isnan(prev)
+    env_start = torch.full(d["env"].shape[:2], float("nan"), dtype=d["env"].dtype)
+    env_start[torch.from_numpy(has)] = d["env"][torch.from_numpy(prev[has].astype(int)), :, -1]
+    d["env_start"] = env_start
+
     meta = pd.DataFrame({"row": np.arange(len(steps)),
                          "start": steps.index.values,
                          "end": steps["point_id_end"].values,
