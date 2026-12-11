@@ -61,6 +61,8 @@ MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 N_BOOT = 2000
 OUT_DIR = os.path.join(HERE, "results")
 FIG = os.path.join(os.path.dirname(HERE), "figures", "pronghorn_issf_monthly_cv.png")
+FIG_SAMPLES = os.path.join(os.path.dirname(HERE), "figures", "pronghorn_issf_monthly_samples.png")
+N_SAMPLES = 1000
 COL = {"kernel": "#9c9c9c", "year_round": "#257de0", "monthly": "#008a17"}
 
 
@@ -292,42 +294,56 @@ def main():
         te, _, sc_m = test_scores[m][:3]
         for k in sc_mo:
             sc_mo[k][[order[p] for p in te]] = sc_m[k]
+    def mean_ci(v):
+        i = rng.integers(0, len(v), (N_BOOT, len(v)))
+        return v.mean(), *np.percentile(v[i].mean(1), [2.5, 97.5])
+
     rows = []
     for metric in ["es_2d", "crps_step", "es_dir"]:
         for mname, sc in [("kernel", sc_yr_k), ("year_round", sc_yr), ("monthly", sc_mo)]:
             imp, lo, hi = boot_ci(sc_yr_k[metric], sc[metric], rng) if mname != "kernel" else (0, 0, 0)
-            rows.append(dict(scope="all months", model=mname, metric=metric,
-                             score=sc[metric].mean(), pct_better_than_kernel=imp, ci_lo=lo, ci_hi=hi))
+            m_, mlo, mhi = mean_ci(sc[metric])
+            rows.append(dict(scope="all months", model=mname, metric=metric, score=m_,
+                             score_lo=mlo, score_hi=mhi,
+                             pct_better_than_kernel=imp, ci_lo=lo, ci_hi=hi))
     for m in MONTHS:
         te, sk, sm = test_scores[m][:3]
         yr = np.array([order[p] for p in te])
         for metric in ["es_2d", "crps_step", "es_dir"]:
-            for mname, sc in [("year_round", {k: v[yr] for k, v in sc_yr.items()}), ("monthly", sm)]:
-                imp, lo, hi = boot_ci(sk[metric], sc[metric], rng)
-                rows.append(dict(scope=m, model=mname, metric=metric, score=sc[metric].mean(),
+            for mname, sc in [("kernel", sk), ("year_round", {k: v[yr] for k, v in sc_yr.items()}),
+                              ("monthly", sm)]:
+                imp, lo, hi = boot_ci(sk[metric], sc[metric], rng) if mname != "kernel" else (0, 0, 0)
+                m_, mlo, mhi = mean_ci(sc[metric])
+                rows.append(dict(scope=m, model=mname, metric=metric, score=m_,
+                                 score_lo=mlo, score_hi=mhi,
                                  pct_better_than_kernel=imp, ci_lo=lo, ci_hi=hi))
     res = pd.DataFrame(rows)
     res.to_csv(os.path.join(OUT_DIR, "pronghorn_monthly_cv_test.csv"), index=False)
-    print(f"\nTest set ({len(te_all)} pairs): scores (lower is better) and % better than kernel [95% CI]")
+    print(f"\nTest set ({len(te_all)} pairs): scores [95% CI] (lower is better) and % better than kernel [95% CI]")
     t = res[res.scope == "all months"]
     for _, r in t.iterrows():
         ci = "" if r.model == "kernel" else f"  {r.pct_better_than_kernel:+.2f}% [{r.ci_lo:+.2f}, {r.ci_hi:+.2f}]"
-        print(f"  {r.metric:10s} {r.model:11s} {r.score:10.4f}{ci}")
+        print(f"  {r.metric:10s} {r.model:11s} {r.score:10.4f} [{r.score_lo:.4f}, {r.score_hi:.4f}]{ci}")
     print("\nSelected hyperparameters"); print(chosen.to_string(index=False))
     print("\nSelection-free movement by month (mean habitat)")
     print(mv.round(3).to_string(index=False))
 
     make_figure(res, coef, mv, chosen, grids, names)
+    make_samples_figure(sel, test_scores, rng)
+    print(f"wrote {FIG_SAMPLES}")
     print(f"\nwrote {FIG} and CSVs in {OUT_DIR}")
 
 
 # ---------------------------------------------------------------------------
 def make_figure(res, coef, mv, chosen, grids, names):
-    fig, ax = plt.subplots(2, 3, figsize=(22, 13))
+    fig = plt.figure(figsize=(22, 13))
+    gs = fig.add_gridspec(2, 3)
     x = np.arange(12)
+    NICE = {"kernel": "movement kernel", "year_round": "year-round model",
+            "monthly": "monthly models"}
 
     # (a) validation curve, year-round model
-    a = ax[0, 0]
+    a = fig.add_subplot(gs[0, 0])
     g = grids[grids.model == "year_round"]
     for terms, col in zip(TERMS, ["#257de0", "#f47230", "#008a17"]):
         s = g[g.terms == terms]
@@ -338,7 +354,7 @@ def make_figure(res, coef, mv, chosen, grids, names):
     a.legend(fontsize=7, title="terms", title_fontsize=7)
 
     # (b) monthly habitat selection
-    a = ax[0, 1]
+    a = fig.add_subplot(gs[0, 1])
     for i, nme in enumerate(names):
         r = coef[(coef.term == f"env:{nme}") & coef.model.isin(MONTHS)].set_index("model").loc[MONTHS]
         a.errorbar(x + (i - 2.5) * 0.11, r.coef, yerr=1.96 * r.se, fmt="o", ms=4, lw=1.2,
@@ -350,7 +366,7 @@ def make_figure(res, coef, mv, chosen, grids, names):
     a.legend(fontsize=7, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.1))
 
     # (c) monthly step length
-    a = ax[0, 2]
+    a = fig.add_subplot(gs[0, 2])
     r = mv.set_index("model").loc[MONTHS]
     yr = mv.set_index("model").loc["year_round"]
     a.plot(x, r.mean_step_m / 1000, "o-", color=COL["monthly"], lw=2, label="monthly model")
@@ -360,54 +376,98 @@ def make_figure(res, coef, mv, chosen, grids, names):
     a.set_title("(c) step length by month")
     a.legend(fontsize=7)
 
-    # (d) monthly preferred heading
-    a = ax[1, 0]
-    st = r.head_strength.values; ang = np.radians(r.head_dir_deg.values)
-    # angles="uv": arrow direction is the compass heading whatever the axis scaling
-    a.quiver(x, np.zeros(12), st * np.sin(ang), st * np.cos(ang), angles="uv",
-             scale_units="inches", scale=max(st.max(), 1e-9) / 0.55, pivot="middle",
-             color=COL["monthly"], width=0.008)
-    a.set_xlim(-0.7, 11.7); a.set_ylim(-1, 1); a.set_yticks([])
+    # (d) preferred heading by month: direction on y, marker size = strength
+    a = fig.add_subplot(gs[1, 0])
+    st = r.head_strength.values; hd = r.head_dir_deg.values
+    has = st > 0
+    a.scatter(x[has], hd[has], s=40 + 2500 * st[has], color=COL["monthly"],
+              edgecolor="white", lw=1.5, zorder=3)
+    for xi, si, hi in zip(x[has], st[has], hd[has]):
+        a.text(xi, hi + 22, f"{si:.2f}", ha="center", fontsize=7)
+    for xi in x[~has]:
+        a.text(xi, 180, "–", ha="center", va="center", fontsize=10, color="#9c9c9c")
+    a.set_ylim(-10, 380)
+    a.set_yticks([0, 90, 180, 270, 360]); a.set_yticklabels(["N", "E", "S", "W", "N"])
+    for yv in [90, 180, 270]:
+        a.axhline(yv, color="#e6e6e6", lw=1, zorder=0)
     a.set_xticks(x); a.set_xticklabels([m[0] for m in MONTHS])
+    a.set_ylabel("preferred compass heading")
     a.set_title("(d) preferred heading by month")
-    a.text(0.01, 0.98, f"up = north; length = strength (max {st.max():.2f});\n"
-           "no arrow: month's selected model has no angle terms",
-           transform=a.transAxes, va="top", fontsize=7)
+    a.text(0.01, 0.99, "marker size and number: strength of heading selection;\n"
+           "– : no angle terms selected", transform=a.transAxes, va="top", fontsize=7)
 
-    # (e) test improvement by month
-    a = ax[1, 1]
+    # (e) test 2-D energy score by month
+    a = fig.add_subplot(gs[1, 1])
     t = res[(res.metric == "es_2d") & res.scope.isin(MONTHS)]
-    for j, (mname, off) in enumerate([("year_round", -0.18), ("monthly", 0.18)]):
+    for mname, off in [("kernel", -0.25), ("year_round", 0.0), ("monthly", 0.25)]:
         s = t[t.model == mname].set_index("scope").loc[MONTHS]
-        a.errorbar(x + off, s.pct_better_than_kernel,
-                   yerr=[s.pct_better_than_kernel - s.ci_lo, s.ci_hi - s.pct_better_than_kernel],
-                   fmt="o", ms=5, capsize=2, color=COL[mname],
-                   label={"year_round": "year-round model", "monthly": "monthly models"}[mname])
-    a.axhline(0, color="#9c9c9c", lw=1)
+        a.errorbar(x + off, s.score / 1000, yerr=[(s.score - s.score_lo) / 1000, (s.score_hi - s.score) / 1000],
+                   fmt="o", ms=5, capsize=2, color=COL[mname], label=NICE[mname])
     a.set_xticks(x); a.set_xticklabels([m[0] for m in MONTHS])
-    a.set_ylabel("% better than kernel (test), 95% CI")
+    a.set_ylabel("test energy score (km), 95% CI")
     a.set_title("(e) test 2-D energy score by month")
-    a.legend(fontsize=7, loc="upper left")
+    a.legend(fontsize=7, loc="upper center")
 
-    # (f) overall test improvement
-    a = ax[1, 2]
-    t = res[(res.scope == "all months") & (res.model != "kernel")]
-    metrics = ["es_2d", "crps_step", "es_dir"]
-    for j, (mname, off) in enumerate([("year_round", -0.18), ("monthly", 0.18)]):
-        s = t[t.model == mname].set_index("metric").loc[metrics]
-        a.bar(np.arange(3) + off, s.pct_better_than_kernel, width=0.34, color=COL[mname],
-              label={"year_round": "year-round model", "monthly": "monthly models"}[mname])
-        a.errorbar(np.arange(3) + off, s.pct_better_than_kernel,
-                   yerr=[s.pct_better_than_kernel - s.ci_lo, s.ci_hi - s.pct_better_than_kernel],
-                   fmt="none", ecolor="#191919", capsize=3, lw=1.2)
-    a.axhline(0, color="#9c9c9c", lw=1)
-    a.set_xticks(range(3)); a.set_xticklabels(["endpoint\n(2-D)", "step\nlength", "direction"])
-    a.set_ylabel("% better than kernel (test), 95% CI")
-    a.set_title("(f) test scores, all months")
-    a.legend(fontsize=7, loc="upper left")
+    # (f) overall test scores: one axis per metric (different units)
+    sub = gs[1, 2].subgridspec(1, 3, wspace=1.0)
+    t = res[res.scope == "all months"]
+    for k, (metric, ylab, scale) in enumerate([("es_2d", "endpoint\n(km)", 1000),
+                                               ("crps_step", "step length\n(km)", 1000),
+                                               ("es_dir", "direction\n(rad)", 1)]):
+        a = fig.add_subplot(sub[0, k])
+        s = t[t.metric == metric].set_index("model").loc[["kernel", "year_round", "monthly"]]
+        for j, mname in enumerate(s.index):
+            a.errorbar(j, s.loc[mname, "score"] / scale,
+                       yerr=[[(s.loc[mname, "score"] - s.loc[mname, "score_lo"]) / scale],
+                             [(s.loc[mname, "score_hi"] - s.loc[mname, "score"]) / scale]],
+                       fmt="o", ms=7, capsize=3, color=COL[mname])
+        a.set_xticks(range(3)); a.set_xticklabels(["K", "Y", "M"])
+        a.set_xlim(-0.6, 2.6)
+        a.yaxis.set_major_locator(plt.MaxNLocator(4))
+        a.set_title(ylab, fontsize=8)
+        if k == 1:
+            a.text(0.5, 1.13, "(f) test scores, all months", transform=a.transAxes,
+                   ha="center", fontsize=plt.rcParams["axes.titlesize"] if isinstance(
+                       plt.rcParams["axes.titlesize"], (int, float)) else 12)
+    fig.text(0.835, 0.005, "K = movement kernel, Y = year-round model, M = monthly models",
+             ha="center", fontsize=8)
 
     fig.tight_layout()
     fig.savefig(FIG, dpi=150)
+
+
+def make_samples_figure(sel, test_scores, rng):
+    """Per month: N_SAMPLES one-day endpoints simulated from the month's model on
+    its test pairs (a random test pair, then an endpoint drawn from that pair's
+    forecast over the candidates) vs the true endpoints of all its test pairs.
+    Coordinates: displacement from the start, east and north, km."""
+    fig, axes = plt.subplots(3, 4, figsize=(20, 16))
+    sims, trues = {}, {}
+    for m in MONTHS:
+        te, _, _, theta, terms, ref = test_scores[m]
+        Xte, _ = features(sel, te, ref)
+        P = predict(theta, terms, Xte)
+        xy = sel["candidate_xy_m"][te][:, :-1].double().numpy() / 1000
+        pick = rng.integers(0, len(te), N_SAMPLES)
+        cand = np.array([rng.choice(P.shape[1], p=P[i] / P[i].sum()) for i in pick])
+        sims[m] = xy[pick, cand]
+        trues[m] = sel["truth_xy_m"][te].double().numpy() / 1000
+    lim = np.percentile(np.abs(np.concatenate([np.concatenate(list(sims.values())),
+                                               np.concatenate(list(trues.values()))])), 99)
+    lim = float(np.ceil(lim))
+    for a, m in zip(axes.ravel(), MONTHS):
+        a.scatter(sims[m][:, 0], sims[m][:, 1], s=6, alpha=0.35, color=COL["monthly"],
+                  lw=0, label=f"model samples (n={N_SAMPLES})")
+        a.scatter(trues[m][:, 0], trues[m][:, 1], s=9, color="#191919", lw=0,
+                  label=f"true next location (n={len(trues[m])})")
+        a.scatter([0], [0], marker="+", s=120, color="#f47230", lw=2, zorder=4, label="start")
+        a.set_xlim(-lim, lim); a.set_ylim(-lim, lim); a.set_aspect("equal")
+        a.axhline(0, color="#e6e6e6", lw=1, zorder=0); a.axvline(0, color="#e6e6e6", lw=1, zorder=0)
+        a.set_title(m)
+        a.set_xlabel("east (km)"); a.set_ylabel("north (km)")
+    axes[0, 0].legend(fontsize=7, loc="upper left", markerscale=2)
+    fig.tight_layout()
+    fig.savefig(FIG_SAMPLES, dpi=150)
 
 
 if __name__ == "__main__":
