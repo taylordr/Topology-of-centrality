@@ -1,8 +1,7 @@
 """Monthly histograms of observed 1-day pronghorn steps (the 20,767 non-overlapping
-pairs of pronghorn_issf_monthly_cv.py): step length, turning angle and heading,
+pairs of pronghorn_issf_monthly_cv.py): step length and heading,
 50 bins each; angles as radial (rose) histograms.
 
-Turning angle: 0 = straight on (top), positive = right turn (clockwise).
 Heading: compass bearing of the step, north at top, clockwise.
 Bar height = share of the month's steps in the bin; axes shared across months.
 
@@ -45,13 +44,13 @@ def main():
 
     by = {m: d[d.month == i + 1] for i, m in enumerate(MONTHS)}
     lmax = max(share(g.km, l_edges).max() for g in by.values()) * 1.08
-    rmax = max(max(share(g.turn, a_edges).max(), share(g["head"], h_edges).max()) for g in by.values()) * 1.05
+    rmax = max(share(g["head"], h_edges).max() for g in by.values()) * 1.05
 
-    fig = plt.figure(figsize=(30, 18))
-    gs = fig.add_gridspec(4, 3, hspace=0.55, wspace=0.18)
+    fig = plt.figure(figsize=(24, 18))
+    gs = fig.add_gridspec(4, 3, hspace=0.55, wspace=0.28)
     for i, m in enumerate(MONTHS):
         g = by[m]
-        sub = gs[i // 3, i % 3].subgridspec(1, 3, wspace=0.55, width_ratios=[1.3, 1, 1])
+        sub = gs[i // 3, i % 3].subgridspec(1, 2, wspace=0.45, width_ratios=[1.3, 1])
         a = fig.add_subplot(sub[0, 0])
         a.bar(l_edges[:-1], share(g.km, l_edges), width=np.diff(l_edges), align="edge",
               color=C_STEP, edgecolor="white", lw=0.3)
@@ -65,8 +64,7 @@ def main():
         a.tick_params(labelsize=7)
         a.set_title(m, loc="left", fontsize=13, fontweight="bold")
 
-        for k, (col, x, e, lab, c) in enumerate([(1, g.turn, a_edges, "turning angle", C_TURN),
-                                                  (2, g["head"], h_edges, "heading", C_HEAD)]):
+        for k, (col, x, e, lab, c) in enumerate([(1, g["head"], h_edges, "heading", C_HEAD)]):
             p = fig.add_subplot(sub[0, col], projection="polar")
             p.bar(e[:-1], share(x, e), width=w, align="edge", color=c, edgecolor="white", lw=0.3)
             p.set_theta_zero_location("N"); p.set_theta_direction(-1)
