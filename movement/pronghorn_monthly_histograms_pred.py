@@ -133,7 +133,7 @@ def draw(f, fig_path, label, xmax=None):
             a.tick_params(labelsize=7)
             if k == 0:
                 a.set_ylabel("share of steps", fontsize=8)
-                a.set_title(f"{m}   (n = {n} test pairs; predicted: {label})", loc="left", fontsize=13, fontweight="bold", pad=40)
+                a.set_title(f"{m}   (n = {n} test pairs)", loc="left", fontsize=13, fontweight="bold", pad=40)
             else:
                 a.set_yticklabels([])
             a.text(0.5, 1.02, "true" if kind == "true" else "predicted", transform=a.transAxes,
@@ -149,6 +149,7 @@ def draw(f, fig_path, label, xmax=None):
             r = stats_h[kind]
             p.set_title(f"{'true' if kind == 'true' else 'predicted'} heading\n"
                         f"mean {np.degrees(np.angle(r)) % 360:.0f}°, R={abs(r):.2f}", fontsize=9, pad=10)
+    fig.suptitle(f"True vs predicted, test pairs. Predicted: {label}", fontsize=18, y=1.005)
     fig.savefig(fig_path, dpi=110, bbox_inches="tight")
     plt.close(fig)
     print("wrote", fig_path, "| step-length bins 0 to", l_edges[-1], "km")

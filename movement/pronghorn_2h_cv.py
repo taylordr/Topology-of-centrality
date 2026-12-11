@@ -301,7 +301,7 @@ def scores_figure(res):
     gs = fig.add_gridspec(2, 3)
     combos = [("year_round", "kernel"), ("year_round", "gamma"), ("monthly", "gamma"),
               ("year_round", "lognormal"), ("monthly", "lognormal")]
-    labs = ["kernel", "gamma\nyear-round", "gamma\nmonthly", "log-normal\nyear-round", "log-normal\nmonthly"]
+    labs = ["kernel", "gamma\nyear-\nround", "gamma\nmonthly", "log-\nnormal\nyear-\nround", "log-\nnormal\nmonthly"]
     for k, (metric, ylab, scale) in enumerate([("es_2d", "endpoint energy score (m)", 1),
                                                ("crps_step", "step-length CRPS (m)", 1),
                                                ("es_dir", "direction energy score (rad)", 1)]):
@@ -324,15 +324,15 @@ def scores_figure(res):
     a.set_xticks(x); a.set_xticklabels(MONTHS)
     a.set_ylabel("test endpoint energy score (m), 95% CI")
     a.set_title("(d) endpoint energy score by month")
-    a.legend(fontsize=9, loc="upper left")
+    a.legend(fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=3)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, "pronghorn_2h_scores.png"), dpi=140)
     plt.close(fig)
 
 
 def model_figure(p, test, fits, grids, kp, pack):
-    fig = plt.figure(figsize=(22, 13))
-    gs = fig.add_gridspec(2, 2)
+    fig = plt.figure(figsize=(22, 16))
+    gs = fig.add_gridspec(2, 2, hspace=0.45)
 
     # (a) validation tuning, year-round
     a = fig.add_subplot(gs[0, 0])
@@ -346,7 +346,7 @@ def model_figure(p, test, fits, grids, kp, pack):
     a.set_xticks(range(len(RIDGES))); a.set_xticklabels([f"{r:g}" for r in RIDGES])
     a.set_xlabel("ridge penalty λ (covariate slopes)"); a.set_ylabel("validation endpoint energy score (m)")
     a.set_title("(a) tuning, year-round models")
-    a.legend(fontsize=7, ncol=2)
+    a.legend(fontsize=8, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.15))
 
     # (b) mean step by month: true vs predicted (monthly models)
     a = fig.add_subplot(gs[0, 1])
@@ -362,7 +362,7 @@ def model_figure(p, test, fits, grids, kp, pack):
     a.set_xticks(x); a.set_xticklabels(MONTHS)
     a.set_ylabel("mean 2-hour step (m)")
     a.set_title("(b) mean step by month, test pairs")
-    a.legend(fontsize=8)
+    a.legend(fontsize=8, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.08))
 
     # (c) mean step by hour of day: true vs year-round predictions
     a = fig.add_subplot(gs[1, 0])
@@ -389,7 +389,7 @@ def model_figure(p, test, fits, grids, kp, pack):
     a.set_xlabel("local time of day (h, America/Denver), 2-hour windows")
     a.set_ylabel("mean 2-hour step (m)")
     a.set_title("(c) mean step by time of day, test pairs")
-    a.legend(fontsize=8)
+    a.legend(fontsize=8, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.15))
 
     # (d) habitat-dependent step, year-round gamma model: mean step at covariate -1/+1 SD
     a = fig.add_subplot(gs[1, 1])
@@ -411,7 +411,7 @@ def model_figure(p, test, fits, grids, kp, pack):
     a.set_yticks(yi); a.set_yticklabels([LABEL.get(r[0], r[0]) for r in rows])
     a.set_xlabel("mean 2-hour step (m), other covariates at their mean")
     a.set_title(f"(d) step length vs habitat at x, year-round gamma model ({terms})")
-    a.legend(fontsize=8, loc="lower right")
+    a.legend(fontsize=8, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.15))
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, "pronghorn_2h_model.png"), dpi=140)
     plt.close(fig)
