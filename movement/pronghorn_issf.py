@@ -360,8 +360,9 @@ def make_figure(study, coef, names, hd, ev, ppc, data, preds, k0, s0, mv):
         a.plot(g["location-long"], g["location-lat"], lw=0.6, color=cat[i % len(cat)],
                label=f"ID {ind}")
     a.set_xlabel("longitude"); a.set_ylabel("latitude")
+    a.xaxis.set_major_locator(plt.MaxNLocator(4))
     a.set_title("(a) pronghorn tracks")
-    a.legend(fontsize=7, ncol=2, loc="best")
+    a.legend(fontsize=7, ncol=2, loc="upper left")
 
     # (b) habitat selection coefficients
     a = ax[0, 1]
@@ -379,7 +380,7 @@ def make_figure(study, coef, names, hd, ev, ppc, data, preds, k0, s0, mv):
     a.invert_yaxis()
     a.set_xlabel("selection coefficient (log-RSS per SD)")
     a.set_title("(b) habitat selection, 95% CI")
-    a.legend(fontsize=7, loc="lower right")
+    a.legend(fontsize=7, loc="upper right")
 
     # (c) step-length kernels
     a = ax[0, 2]
@@ -408,17 +409,22 @@ def make_figure(study, coef, names, hd, ev, ppc, data, preds, k0, s0, mv):
     a.set_yticks(y); a.set_yticklabels([LABEL.get(n, n) for n in names]); a.invert_yaxis()
     a.set_xlabel("mean selection-free daily step (m)")
     a.set_title("(d) movement depends on habitat")
-    a.legend(fontsize=7, loc="lower right")
+    a.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=3,
+             title="endpoint covariate at", title_fontsize=7)
 
     # (e) example forecast
     a = ax[1, 1]
     s = "test_temporal"
     d = data[s]
     P = preds[(s, "issf_int")]
-    i = int(np.argmax(P.max(1)))  # the most confident forecast
+    # a typical step among the more confident forecasts (90th percentile of max prob)
+    mx = P.max(1)
+    i = int(np.argsort(mx)[int(0.9 * len(mx))])
     xy = d["candidate_xy_m"][i, :-1, :].numpy() / 1000
-    sc = a.scatter(xy[:, 0], xy[:, 1], c=P[i], cmap=plt.matplotlib.colors.LinearSegmentedColormap.from_list("seq", SEQ),
-                   s=30, edgecolor="white", lw=0.5)
+    o = np.argsort(P[i])                       # high-probability points drawn last
+    sc = a.scatter(xy[o, 0], xy[o, 1], c=P[i][o],
+                   cmap=plt.matplotlib.colors.LinearSegmentedColormap.from_list("seq", SEQ),
+                   vmin=0, s=20 + 400 * P[i][o] / P[i].max(), edgecolor="white", lw=0.5)
     tx, ty = d["truth_xy_m"][i].numpy() / 1000
     a.scatter([0], [0], marker="s", s=60, color=C["observed"], label="start")
     a.scatter([tx], [ty], marker="*", s=200, color=C["habitat"], edgecolor="white", lw=1,
